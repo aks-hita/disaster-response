@@ -132,11 +132,13 @@ export default function IncidentDetailModal({ incident, user, onClose, onUpdated
         <div className="detail-section">
           <div className="section-row">
             <h4>📞 On-Site Contact</h4>
-            <button type="button" className="btn-link" onClick={() => setEditingContact(!editingContact)}>
-              {editingContact ? 'Cancel' : 'Edit'}
-            </button>
+            {user.role === 'coordinator' && (
+              <button type="button" className="btn-link" onClick={() => setEditingContact(!editingContact)}>
+                {editingContact ? 'Cancel' : 'Edit'}
+              </button>
+            )}
           </div>
-          {editingContact ? (
+          {user.role === 'coordinator' && editingContact ? (
             <form className="inline-form" onSubmit={handleSaveContact}>
               <input placeholder="Name" value={cName} onChange={e => setCName(e.target.value)} required />
               <input placeholder="Phone" value={cPhone} onChange={e => setCPhone(e.target.value)} required />
