@@ -36,10 +36,14 @@ export class DisasterResponseStack extends cdk.Stack {
       });
     }
 
+    const deployedFrontendUrl = (this.node.tryGetContext('frontendUrl') as string | undefined) || process.env.FRONTEND_URL;
+    const callbackUrls = ['http://localhost:5173/'];
+    if (deployedFrontendUrl) callbackUrls.push(deployedFrontendUrl);
+
     const userPoolClient = new cognito.UserPoolClient(this, 'UserPoolClient', {
       userPool,
       authFlows: { userPassword: true, userSrp: true },
-      oAuth: { flows: { implicitCodeGrant: true }, callbackUrls: ['http://localhost:5173/'] },
+      oAuth: { flows: { implicitCodeGrant: true }, callbackUrls },
     });
 
     const identityPool = new cognito.CfnIdentityPool(this, 'IdentityPool', {

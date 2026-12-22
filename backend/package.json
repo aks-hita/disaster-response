@@ -2,6 +2,9 @@
   "name": "disaster-response-backend",
   "version": "1.0.0",
   "private": true,
+  "scripts": {
+    "seed": "npx esbuild scripts/seed.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/seed.mjs && node dist/seed.mjs"
+  },
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.600.0",
     "@aws-sdk/client-rekognition": "^3.600.0",

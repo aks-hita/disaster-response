@@ -45,6 +45,12 @@ body {
 .auth-toggle { text-align: center; font-size: 0.85rem; color: #94a3b8; }
 .auth-toggle a { color: #38bdf8; text-decoration: none; font-weight: 600; }
 
+.demo-section { margin-top: 0.4rem; padding-top: 0.8rem; border-top: 1px solid #334155; display: flex; flex-direction: column; gap: 0.5rem; }
+.demo-title { font-size: 0.75rem; color: #94a3b8; text-align: center; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.demo-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+.btn-demo { background: #0f172a; border: 1px solid #475569; color: #cbd5e1; font-size: 0.8rem; padding: 0.5rem 0.25rem; }
+.btn-demo:hover { background: #1e293b; border-color: #38bdf8; color: #fff; }
+
 input, select, textarea {
   background: #0f172a;
   border: 1px solid #334155;

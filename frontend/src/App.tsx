@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Amplify } from 'aws-amplify'
-import { signOut } from '@aws-amplify/auth'
+import { getCurrentUser, fetchAuthSession, signOut } from '@aws-amplify/auth'
 import Auth from './components/Auth'
 import Dashboard from './components/Dashboard'
 
@@ -34,7 +34,29 @@ export interface Incident {
 
 export default function App() {
   const [user, setUser] = useState<AppUser | null>(null)
+  const [checking, setChecking] = useState(true)
 
+  useEffect(() => {
+    ;(async () => {
+      try {
+        const current = await getCurrentUser()
+        const session = await fetchAuthSession()
+        const email = String(
+          session.tokens?.idToken?.payload?.email ||
+          current.signInDetails?.loginId ||
+          current.username
+        )
+        const role = localStorage.getItem(`role_${email}`) || 'victim'
+        setUser({ email, role, username: current.username })
+      } catch {
+        setUser(null)
+      } finally {
+        setChecking(false)
+      }
+    })()
+  }, [])
+
+  if (checking) return null
   if (!user) return <Auth onLogin={setUser} />
   return (
     <Dashboard
