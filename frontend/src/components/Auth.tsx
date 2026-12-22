@@ -12,9 +12,11 @@ const DEMO_ACCOUNTS = [
 const DEMO_PASS = 'CrisisDemo#2026'
 
 function clearStaleCognitoStorage() {
-  Object.keys(localStorage)
-    .filter(k => k.startsWith('CognitoIdentityServiceProvider'))
-    .forEach(k => localStorage.removeItem(k))
+  for (const store of [localStorage, sessionStorage]) {
+    Object.keys(store)
+      .filter(k => k.startsWith('CognitoIdentityServiceProvider'))
+      .forEach(k => store.removeItem(k))
+  }
 }
 
 export default function Auth({ onLogin }: { onLogin: (u: AppUser) => void }) {
@@ -41,7 +43,7 @@ export default function Auth({ onLogin }: { onLogin: (u: AppUser) => void }) {
     }
 
     if (result.isSignedIn) {
-      const savedRole = localStorage.getItem(`role_${loginEmail}`) || loginRole || 'victim'
+      const savedRole = sessionStorage.getItem(`role_${loginEmail}`) || loginRole || 'victim'
       onLogin({ email: loginEmail, role: savedRole, username: loginEmail })
       return
     }
@@ -63,7 +65,7 @@ export default function Auth({ onLogin }: { onLogin: (u: AppUser) => void }) {
     setLoading(true)
     try {
       if (mode === 'register') {
-        localStorage.setItem(`role_${email}`, role)
+        sessionStorage.setItem(`role_${email}`, role)
         const { isSignUpComplete } = await signUp({
           username: email,
           password,
@@ -92,7 +94,7 @@ export default function Auth({ onLogin }: { onLogin: (u: AppUser) => void }) {
     setEmail(demoEmail)
     setPassword(DEMO_PASS)
     setRole(demoRole)
-    localStorage.setItem(`role_${demoEmail}`, demoRole)
+    sessionStorage.setItem(`role_${demoEmail}`, demoRole)
     setLoading(true)
     try {
       await doLogin(demoEmail, DEMO_PASS, demoRole)

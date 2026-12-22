@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import { Amplify } from 'aws-amplify'
 import { getCurrentUser, fetchAuthSession, signOut } from '@aws-amplify/auth'
+import { cognitoUserPoolsTokenProvider } from 'aws-amplify/auth/cognito'
+import { sessionStorage as amplifySessionStorage } from 'aws-amplify/utils'
 import Auth from './components/Auth'
 import Dashboard from './components/Dashboard'
 
@@ -12,6 +14,7 @@ Amplify.configure({
     },
   },
 })
+cognitoUserPoolsTokenProvider.setKeyValueStorage(amplifySessionStorage)
 
 export interface AppUser {
   email: string
@@ -46,7 +49,7 @@ export default function App() {
           current.signInDetails?.loginId ||
           current.username
         )
-        const role = localStorage.getItem(`role_${email}`) || 'victim'
+        const role = sessionStorage.getItem(`role_${email}`) || 'victim'
         setUser({ email, role, username: current.username })
       } catch {
         setUser(null)
