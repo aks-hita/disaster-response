@@ -1,0 +1,13 @@
+{
+  "DisasterResponse": {
+    "ApiEndpoint4F160690": "https://vz6j7aamp9.execute-api.us-east-1.amazonaws.com/prod/",
+    "UserPoolClientId": "1v8rgkrd573gocqejacdnb1adi",
+    "ApiUrl": "https://vz6j7aamp9.execute-api.us-east-1.amazonaws.com/prod/",
+    "UserPoolId": "us-east-1_uPam4snIE",
+    "AppSyncUrl": "https://4dvbfkehirelvpfu7vailoeutq.appsync-api.us-east-1.amazonaws.com/graphql",
+    "FrontendBucketName": "disasterresponse-frontendbucketefe2e19c-zxmsjsvyeip8",
+    "IdentityPoolId": "us-east-1:d5ad794c-f400-4da0-a6c5-2b6b7d7fe525",
+    "PhotoBucketName": "disasterresponse-photobucket465738b3-eokqn1pkfyis",
+    "FrontendUrl": "http://disasterresponse-frontendbucketefe2e19c-zxmsjsvyeip8.s3-website-us-east-1.amazonaws.com"
+  }
+}

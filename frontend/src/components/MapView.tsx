@@ -34,9 +34,10 @@ interface Props {
   volunteers?: { lat: number; lng: number; name: string }[]
   showVolunteers?: boolean
   onMapClick?: (lat: number, lng: number) => void
+  onSelectIncident?: (inc: Incident) => void
 }
 
-export default function MapView({ incidents, volunteers, showVolunteers, onMapClick }: Props) {
+export default function MapView({ incidents, volunteers, showVolunteers, onMapClick, onSelectIncident }: Props) {
   return (
     <MapContainer center={[20.5, 78.9]} zoom={5} className="map-container">
       <TileLayer
@@ -48,9 +49,16 @@ export default function MapView({ incidents, volunteers, showVolunteers, onMapCl
         <Marker key={inc.id} position={[inc.lat, inc.lng]}
           icon={makeIcon(SEVERITY_COLORS[inc.severity] || '#888')}>
           <Popup>
-            <strong>{TYPE_EMOJI[inc.type] || '❓'} {(inc.type || 'other').toUpperCase()}</strong><br />
+            <strong>{TYPE_EMOJI[inc.type] || '❓'} {(inc.type || 'other').toUpperCase()}</strong>
+            {inc.verified ? ' ✅' : ''}<br />
             Severity: {inc.severity}/5 | Status: {inc.status}<br />
-            {(inc.description || '').slice(0, 100)}
+            {(inc.description || '').slice(0, 100)}<br />
+            {onSelectIncident && (
+              <button type="button" onClick={() => onSelectIncident(inc)}
+                style={{ marginTop: 6, padding: '4px 8px', fontSize: 12, background: '#2563eb', color: '#fff', border: 'none', borderRadius: 4, cursor: 'pointer' }}>
+                View Photos &amp; Details
+              </button>
+            )}
           </Popup>
         </Marker>
       ))}

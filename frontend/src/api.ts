@@ -1,4 +1,5 @@
 import { fetchAuthSession } from '@aws-amplify/auth'
+import type { OnSiteContact } from './App'
 
 const API_URL = import.meta.env.VITE_API_URL
 
@@ -22,19 +23,27 @@ export const getIncidents = (filters?: Record<string, string>) => {
   return api(`/incidents${qs}`)
 }
 
+export const getIncident = (id: string) => api(`/incidents/${id}`)
+
 export const createIncident = (data: Record<string, unknown>) =>
   api('/incidents', { method: 'POST', body: JSON.stringify(data) })
 
 export const getPhotoUploadUrl = (incidentId: string) =>
   api(`/incidents/${incidentId}/photos`, { method: 'POST' })
 
-export const updateIncidentStatus = (id: string, status: string) =>
-  api(`/incidents/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) })
+export const updateIncident = (id: string, data: { status?: string; verified?: boolean; onSiteContact?: OnSiteContact }) =>
+  api(`/incidents/${id}`, { method: 'PATCH', body: JSON.stringify(data) })
 
 export const getVolunteers = (near?: { lat: number; lng: number }) => {
   const qs = near ? `?lat=${near.lat}&lng=${near.lng}` : ''
   return api(`/volunteers${qs}`)
 }
+
+export const saveVolunteerProfile = (data: Record<string, unknown>) =>
+  api('/volunteers', { method: 'POST', body: JSON.stringify(data) })
+
+export const getSupplyRequests = (incidentId?: string) =>
+  api(`/supplies/requests${incidentId ? `?incidentId=${incidentId}` : ''}`)
 
 export const createSupplyRequest = (data: Record<string, unknown>) =>
   api('/supplies/requests', { method: 'POST', body: JSON.stringify(data) })

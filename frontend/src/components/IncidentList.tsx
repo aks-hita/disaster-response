@@ -41,6 +41,7 @@ export default function IncidentList({ incidents, selectedId, onSelect }: Props)
             <p className="card-desc">{inc.description}</p>
             <div className="card-footer">
               <span className="status-tag">{inc.status}</span>
+              {inc.verified && <span className="badge-verified-sm">✓ Verified</span>}
               <span className="time-tag">
                 {new Date(inc.createdAt || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
               </span>

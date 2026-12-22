@@ -1,4 +1,4 @@
-import { PutCommand, GetCommand, QueryCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
+import { PutCommand, GetCommand, QueryCommand, UpdateCommand, ScanCommand } from '@aws-sdk/lib-dynamodb';
 import { SNSClient, PublishCommand } from '@aws-sdk/client-sns';
 import type { APIGatewayProxyEvent, APIGatewayProxyResult, SQSEvent } from 'aws-lambda';
 import { docClient, TABLE_NAME, geohash } from '../lib/db.js';
@@ -17,11 +17,11 @@ async function handleApi(event: APIGatewayProxyEvent): Promise<APIGatewayProxyRe
     case 'POST /supplies/requests': {
       const id = crypto.randomUUID();
       const now = new Date().toISOString();
-      const { item, quantity, lat, lng, urgency, incidentId } = body;
+      const { item, quantity, lat = 0, lng = 0, urgency = 'medium', incidentId, onSiteContact } = body;
       const record = {
-        pk: `SUPPLY_REQ#${id}`, sk: 'METADATA', id, item, quantity, lat, lng,
-        urgency, incidentId, status: 'Open', createdAt: now,
-        gsi4pk: item, gsi4sk: 'Open', gsi3pk: geohash(lat, lng),
+        pk: `SUPPLY_REQ#${id}`, sk: 'METADATA', id, item, quantity: Number(quantity),
+        fulfilledQty: 0, contributions: [], lat, lng, urgency, incidentId, onSiteContact,
+        status: 'Open', createdAt: now, gsi4pk: item, gsi4sk: 'Open', gsi3pk: geohash(lat, lng),
       };
       await docClient.send(new PutCommand({ TableName: TABLE_NAME, Item: record }));
       const { SQSClient, SendMessageCommand } = await import('@aws-sdk/client-sqs');
@@ -35,25 +35,57 @@ async function handleApi(event: APIGatewayProxyEvent): Promise<APIGatewayProxyRe
     case 'POST /supplies/offers': {
       const id = crypto.randomUUID();
       const now = new Date().toISOString();
-      const { item, quantity, lat, lng, description } = body;
+      const { item, quantity, lat = 0, lng = 0, description, requestId, contributorName, contributorPhone } = body;
+      const qty = Number(quantity) || 1;
       const record = {
-        pk: `SUPPLY_OFFER#${id}`, sk: 'METADATA', id, item, quantity, lat, lng,
-        description, status: 'Open', createdAt: now,
-        gsi4pk: item, gsi4sk: 'Open', gsi3pk: geohash(lat, lng),
+        pk: `SUPPLY_OFFER#${id}`, sk: 'METADATA', id, item, quantity: qty, lat, lng,
+        description, requestId, contributorName, contributorPhone,
+        status: requestId ? 'Matched' : 'Open', createdAt: now,
+        gsi4pk: item, gsi4sk: requestId ? 'Matched' : 'Open', gsi3pk: geohash(lat, lng),
       };
       await docClient.send(new PutCommand({ TableName: TABLE_NAME, Item: record }));
+
+      if (requestId) {
+        const reqRes = await docClient.send(new GetCommand({
+          TableName: TABLE_NAME, Key: { pk: `SUPPLY_REQ#${requestId}`, sk: 'METADATA' },
+        }));
+        if (reqRes.Item) {
+          const newFulfilled = Number(reqRes.Item.fulfilledQty || 0) + qty;
+          const nextStatus = newFulfilled >= Number(reqRes.Item.quantity || 1) ? 'Fulfilled' : 'Open';
+          const entry = { id, contributorName: contributorName || 'Volunteer', contributorPhone: contributorPhone || '', quantity: qty, note: description || '', createdAt: now };
+          const updated = await docClient.send(new UpdateCommand({
+            TableName: TABLE_NAME, Key: { pk: `SUPPLY_REQ#${requestId}`, sk: 'METADATA' },
+            UpdateExpression: 'SET fulfilledQty = :f, #s = :s, gsi4sk = :s, contributions = list_append(if_not_exists(contributions, :empty), :c)',
+            ExpressionAttributeNames: { '#s': 'status' },
+            ExpressionAttributeValues: { ':f': newFulfilled, ':s': nextStatus, ':empty': [], ':c': [entry] },
+            ReturnValues: 'ALL_NEW',
+          }));
+          return res(201, { offer: record, request: updated.Attributes });
+        }
+      }
       return res(201, record);
     }
 
     case 'GET /supplies/requests': {
-      const result = await docClient.send(new QueryCommand({
-        TableName: TABLE_NAME, IndexName: 'gsi4',
-        KeyConditionExpression: 'gsi4pk = :item AND gsi4sk = :s',
-        ExpressionAttributeValues: {
-          ':item': event.queryStringParameters?.item || 'water',
-          ':s': 'Open',
-        },
-      }));
+      const { item, incidentId } = event.queryStringParameters || {};
+      if (item) {
+        const result = await docClient.send(new QueryCommand({
+          TableName: TABLE_NAME, IndexName: 'gsi4',
+          KeyConditionExpression: 'gsi4pk = :item AND gsi4sk = :s',
+          ExpressionAttributeValues: { ':item': item, ':s': 'Open' },
+        }));
+        return res(200, result.Items);
+      }
+      const params: any = {
+        TableName: TABLE_NAME,
+        FilterExpression: 'begins_with(pk, :p)',
+        ExpressionAttributeValues: { ':p': 'SUPPLY_REQ#' },
+      };
+      if (incidentId) {
+        params.FilterExpression += ' AND incidentId = :iid';
+        params.ExpressionAttributeValues[':iid'] = incidentId;
+      }
+      const result = await docClient.send(new ScanCommand(params));
       return res(200, result.Items);
     }
 
@@ -71,18 +103,16 @@ async function handleSqs(event: SQSEvent): Promise<void> {
     if (!req.Item || req.Item.status !== 'Open') continue;
 
     const offers = await docClient.send(new QueryCommand({
-      TableName: TABLE_NAME, IndexName: 'GSI4',
+      TableName: TABLE_NAME, IndexName: 'gsi4',
       KeyConditionExpression: 'gsi4pk = :item AND gsi4sk = :s',
       ExpressionAttributeValues: { ':item': req.Item.item, ':s': 'Open' },
     }));
     if (!offers.Items?.length) continue;
 
     const reqHash = req.Item.gsi3pk as string;
-    const best = offers.Items.reduce((a, b) => {
-      const aDist = commonPrefix(reqHash, (a.gsi3pk as string) || '');
-      const bDist = commonPrefix(reqHash, (b.gsi3pk as string) || '');
-      return bDist > aDist ? b : a;
-    });
+    const best = offers.Items.reduce((a, b) =>
+      commonPrefix(reqHash, (b.gsi3pk as string) || '') > commonPrefix(reqHash, (a.gsi3pk as string) || '') ? b : a
+    );
 
     const now = new Date().toISOString();
     await Promise.all([

@@ -152,7 +152,7 @@ export class DisasterResponseStack extends cdk.Stack {
     table.grantReadWriteData(imageAnalysisFn);
     table.grantReadWriteData(alertsFn);
 
-    photoBucket.grantPut(incidentsFn);
+    photoBucket.grantReadWrite(incidentsFn);
     photoBucket.grantRead(imageAnalysisFn);
     supplyQueue.grantSendMessages(supplyMatchingFn);
     alertTopic.grantPublish(supplyMatchingFn);

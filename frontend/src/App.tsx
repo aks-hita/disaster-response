@@ -22,6 +22,12 @@ export interface AppUser {
   username: string
 }
 
+export interface OnSiteContact {
+  name: string
+  phone: string
+  notes?: string
+}
+
 export interface Incident {
   id: string
   type: string
@@ -32,7 +38,24 @@ export interface Incident {
   lng: number
   reportedBy: string
   createdAt: string
-  photos?: string[]
+  verified?: boolean
+  verifiedBy?: string
+  onSiteContact?: OnSiteContact
+  photoUrls?: string[]
+}
+
+export interface SupplyRequest {
+  id: string
+  item: string
+  quantity: number
+  fulfilledQty?: number
+  urgency: string
+  status: string
+  incidentId?: string
+  lat: number
+  lng: number
+  onSiteContact?: OnSiteContact
+  contributions?: Array<{ id: string; contributorName: string; contributorPhone?: string; quantity: number; note?: string; createdAt: string }>
 }
 
 export default function App() {
