@@ -233,35 +233,6 @@ All entities live in one table (`CrisisMeshTable`) with composite keys and overl
 
 ---
 
-## 🧹 Cleanup
-
-Remove all deployed AWS resources:
-
-```bash
-cd infra
-npx cdk destroy
-```
-
-> [!CAUTION]
-> This will permanently delete all DynamoDB data, S3 objects, Cognito user pools, and associated resources. Export any data you need before running this command.
-
----
-
-## 📄 License
-
-This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
-
----
-
-## 👥 Team
-
-| Name | Roll Number | Contribution |
-|------|-------------|--------------|
-| *Your Name* | *XXXX* | *Full-stack development, AWS architecture* |
-
----
-
 <p align="center">
-  Built with ❤️ for the Cloud Computing course<br>
   <sub>Powered by AWS Serverless</sub>
 </p>
