@@ -41,11 +41,15 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
           }));
           return res(200, result.Items);
         }
-        const params: any = { TableName: TABLE_NAME };
+        const params: any = {
+          TableName: TABLE_NAME,
+          FilterExpression: 'begins_with(pk, :prefix) AND sk = :sk',
+          ExpressionAttributeValues: { ':prefix': 'INCIDENT#', ':sk': 'METADATA' },
+        };
         if (type) {
-          params.FilterExpression = '#t = :t';
+          params.FilterExpression += ' AND #t = :t';
           params.ExpressionAttributeNames = { '#t': 'type' };
-          params.ExpressionAttributeValues = { ':t': type };
+          params.ExpressionAttributeValues[':t'] = type;
         }
         const result = await docClient.send(new ScanCommand(params));
         return res(200, result.Items);

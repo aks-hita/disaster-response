@@ -44,13 +44,13 @@ export default function MapView({ incidents, volunteers, showVolunteers, onMapCl
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
       <ClickHandler onMapClick={onMapClick} />
-      {incidents.map(inc => (
+      {incidents.filter(inc => typeof inc.lat === 'number' && typeof inc.lng === 'number').map(inc => (
         <Marker key={inc.id} position={[inc.lat, inc.lng]}
           icon={makeIcon(SEVERITY_COLORS[inc.severity] || '#888')}>
           <Popup>
-            <strong>{TYPE_EMOJI[inc.type] || '❓'} {inc.type.toUpperCase()}</strong><br />
+            <strong>{TYPE_EMOJI[inc.type] || '❓'} {(inc.type || 'other').toUpperCase()}</strong><br />
             Severity: {inc.severity}/5 | Status: {inc.status}<br />
-            {inc.description.slice(0, 100)}
+            {(inc.description || '').slice(0, 100)}
           </Popup>
         </Marker>
       ))}

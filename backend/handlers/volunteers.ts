@@ -1,4 +1,4 @@
-import { PutCommand, UpdateCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
+import { PutCommand, UpdateCommand, QueryCommand, ScanCommand } from '@aws-sdk/lib-dynamodb';
 import type { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { docClient, TABLE_NAME, geohash } from '../lib/db.js';
 
@@ -48,11 +48,10 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
           }));
           return res(200, result.Items);
         }
-        const result = await docClient.send(new QueryCommand({
-          TableName: TABLE_NAME, IndexName: 'GSI3',
-          KeyConditionExpression: 'gsi3pk > :empty',
+        const result = await docClient.send(new ScanCommand({
+          TableName: TABLE_NAME,
           FilterExpression: 'isAvailable = :a AND begins_with(pk, :prefix)',
-          ExpressionAttributeValues: { ':empty': ' ', ':a': true, ':prefix': 'USER#' },
+          ExpressionAttributeValues: { ':a': true, ':prefix': 'USER#' },
         }));
         return res(200, result.Items);
       }
