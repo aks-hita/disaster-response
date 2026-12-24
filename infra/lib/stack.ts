@@ -144,6 +144,10 @@ export class DisasterResponseStack extends cdk.Stack {
       ALERTS_TOPIC_ARN: alertTopic.topicArn,
     });
     const authFn = makeFn('AuthFn', 'auth', {});
+    const smsFn = makeFn('SmsFn', 'sms', {
+      TABLE_NAME: table.tableName,
+      MATCH_QUEUE_URL: supplyQueue.queueUrl,
+    });
 
     // ── Permissions ──
     table.grantReadWriteData(incidentsFn);
@@ -151,10 +155,12 @@ export class DisasterResponseStack extends cdk.Stack {
     table.grantReadWriteData(supplyMatchingFn);
     table.grantReadWriteData(imageAnalysisFn);
     table.grantReadWriteData(alertsFn);
+    table.grantReadWriteData(smsFn);
 
     photoBucket.grantReadWrite(incidentsFn);
     photoBucket.grantRead(imageAnalysisFn);
     supplyQueue.grantSendMessages(supplyMatchingFn);
+    supplyQueue.grantSendMessages(smsFn);
     alertTopic.grantPublish(supplyMatchingFn);
     alertTopic.grantPublish(alertsFn);
 
@@ -218,6 +224,8 @@ export class DisasterResponseStack extends cdk.Stack {
     const alerts = api.root.addResource('alerts');
     alerts.addMethod('POST', alertsInteg, authOpts);
     alerts.addMethod('GET', alertsInteg, authOpts);
+
+    api.root.addResource('sms').addMethod('POST', new apigateway.LambdaIntegration(smsFn));
 
     // ── AppSync ──
     const graphqlApi = new appsync.GraphqlApi(this, 'GraphqlApi', {
